@@ -38,7 +38,7 @@ export function countUniqueAsOfDates(
   return new Set(history.map((value) => value.as_of_date)).size;
 }
 
-const minYear = 2020; // Whatever, just hard-code it.
+export const minYear = 2020; // Whatever, just hard-code it.
 
 export function namedWrappedOptions() {
   const currentYear = new Date().getFullYear();

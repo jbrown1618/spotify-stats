@@ -2,19 +2,6 @@
   margin: 20px 0;
 }
 
-.controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.interval {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 6px;
-}
-
 .list {
   position: relative;
   height: 640px;
@@ -66,12 +53,6 @@
   flex-shrink: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 768px) {
-  .controls {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

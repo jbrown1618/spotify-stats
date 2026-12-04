@@ -1,24 +1,14 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Loader,
-  NumberInput,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { Alert, Button, Group, Loader, Stack, Text } from "@mantine/core";
 import { IconPlayerPause, IconPlayerPlay, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 import { RollingRankingEntity, RollingRankingItem, toFiltersQuery } from "../api";
 import { useRollingRankings } from "../useApi";
 import { useFilters } from "../useFilters";
+import { minYear } from "../utils";
 import styles from "./AnimatedRankings.module.css";
 import { IntervalUnit, isCalendarDate, lastStepIndex, offsetDate } from "./rollingRankingDates";
 
-const units: IntervalUnit[] = ["days", "weeks", "months", "years"];
 const EMPTY_ITEMS: RollingRankingItem[] = [];
 
 interface AnimatedRow {
@@ -178,7 +168,7 @@ function RankingPlayback({
         </Alert>
       )}
       {visible && visible.items.length === 0 && (
-        <Text size="sm" c="dimmed">No streams in this window. Step forward to explore another window.</Text>
+        <Text size="sm" c="dimmed">No streams in this window.</Text>
       )}
       <div aria-busy={isFetching}>
         <RankedList items={visible?.items ?? EMPTY_ITEMS} />
@@ -187,68 +177,57 @@ function RankingPlayback({
   );
 }
 
-export function AnimatedRankings({ entity }: { entity: RollingRankingEntity }) {
-  const year = new Date().getFullYear();
-  const [minDate, setMinDate] = useState(`${year - 2}-01-01`);
-  const [maxDate, setMaxDate] = useState(`${year}-01-01`);
-  const [windowSize, setWindowSize] = useState<string | number>(1);
-  const [windowUnit, setWindowUnit] = useState<IntervalUnit>("years");
-  const [step, setStep] = useState<string | number>(1);
-  const [stepUnit, setStepUnit] = useState<IntervalUnit>("months");
-  const filters = { ...useFilters() };
-  delete filters.wrapped;
+interface RankingSchedule {
+  minDate: string;
+  maxIndex: number;
+  windowSize: number;
+  windowUnit: IntervalUnit;
+  step: number;
+  stepUnit: IntervalUnit;
+}
 
-  let validation = "";
-  if (!isCalendarDate(minDate) || !isCalendarDate(maxDate)) {
-    validation = "Enter valid minimum and maximum dates.";
-  } else if (minDate > maxDate) {
-    validation = "Maximum date must be on or after minimum date.";
-  } else if (!Number.isSafeInteger(windowSize) || Number(windowSize) < 1 ||
-             !Number.isSafeInteger(step) || Number(step) < 1) {
-    validation = "Lookback window and step must be positive whole numbers.";
-  } else if (!offsetDate(minDate, -Number(windowSize), windowUnit)) {
-    validation = "The lookback window starts before the supported date range.";
+function schedule(
+  windowSize: number, windowUnit: IntervalUnit, step: number, stepUnit: IntervalUnit,
+  rangeStart: string, rangeEnd: string,
+): RankingSchedule {
+  const minDate = offsetDate(rangeStart, windowSize, windowUnit);
+  const maxDate = minDate > rangeEnd ? minDate : rangeEnd;
+  return {
+    minDate, windowSize, windowUnit, step, stepUnit,
+    maxIndex: lastStepIndex(minDate, maxDate, step, stepUnit),
+  };
+}
+
+function today() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+    .toISOString().slice(0, 10);
+}
+
+// Windows fit inside the Wrapped range, sized to its length; otherwise cover all time.
+function defaultSchedule(wrapped: string | undefined): RankingSchedule {
+  const tomorrow = offsetDate(today(), 1, "days");
+  const [start, end] = wrapped?.split("..") ?? [];
+  if (start && end && isCalendarDate(start) && isCalendarDate(end) && start < end) {
+    const rangeEnd = end < tomorrow ? end : tomorrow;
+    if (offsetDate(start, 1, "years") <= end) {
+      return schedule(3, "months", 2, "weeks", start, rangeEnd);
+    }
+    if (offsetDate(start, 2, "months") <= end) {
+      return schedule(1, "months", 1, "weeks", start, rangeEnd);
+    }
+    return schedule(1, "weeks", 1, "days", start, rangeEnd);
   }
-  const maxIndex = validation ? 0 : lastStepIndex(minDate, maxDate, Number(step), stepUnit);
-  const playbackKey = JSON.stringify([
-    entity, minDate, maxDate, windowSize, windowUnit, step, stepUnit, toFiltersQuery(filters),
-  ]);
+  return schedule(1, "years", 1, "months", `${minYear}-01-01`, tomorrow);
+}
+
+export function AnimatedRankings({ entity }: { entity: RollingRankingEntity }) {
+  const filters = useFilters();
+  const plan = defaultSchedule(filters.wrapped);
+  const playbackKey = JSON.stringify([entity, plan, toFiltersQuery(filters)]);
   return (
     <div className={styles.panel}>
-      <h3>Top 10 {entity} over time</h3>
-      <div className={styles.controls}>
-        <TextInput label="Min date" type="date" value={minDate}
-          onChange={(event) => setMinDate(event.currentTarget.value)} />
-        <TextInput label="Max date" type="date" value={maxDate}
-          onChange={(event) => setMaxDate(event.currentTarget.value)} />
-        <div className={styles.interval}>
-          <NumberInput label="Lookback" aria-label="Lookback window" min={1}
-            allowDecimal={false} allowNegative={false} value={windowSize} onChange={setWindowSize} />
-          <Select label="Unit" aria-label="Lookback unit" data={units} value={windowUnit}
-            allowDeselect={false} onChange={(value) => {
-              const unit = units.find((unit) => unit === value);
-              if (unit) setWindowUnit(unit);
-            }} />
-        </div>
-        <div className={styles.interval}>
-          <NumberInput label="Step" min={1} allowDecimal={false} allowNegative={false}
-            value={step} onChange={setStep} />
-          <Select label="Unit" aria-label="Step unit" data={units} value={stepUnit}
-            allowDeselect={false} onChange={(value) => {
-              const unit = units.find((unit) => unit === value);
-              if (unit) setStepUnit(unit);
-            }} />
-        </div>
-      </div>
-      <Text size="xs" c="dimmed" mb="md">
-        Min/max are window end dates. Windows include the start date and exclude the end date.
-        These dates replace the global listening-date filter; other filters still apply.
-        Play advances every 2 seconds after loading and loops to the beginning.
-      </Text>
-      {validation ? <Alert color="red">{validation}</Alert> : (
-        <RankingPlayback key={playbackKey} entity={entity} minDate={minDate} maxIndex={maxIndex}
-          windowSize={Number(windowSize)} windowUnit={windowUnit} step={Number(step)} stepUnit={stepUnit} />
-      )}
+      <RankingPlayback key={playbackKey} entity={entity} {...plan} />
     </div>
   );
 }

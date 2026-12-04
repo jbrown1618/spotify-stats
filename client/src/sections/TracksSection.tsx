@@ -62,7 +62,7 @@ export function TracksSection({ overview }: TracksSectionProps) {
           >
             Streams
           </Tabs.Tab>
-          <Tabs.Tab value="rankings">Animated rankings</Tabs.Tab>
+          <Tabs.Tab value="rankings">Animated</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel
