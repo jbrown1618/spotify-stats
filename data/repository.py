@@ -321,6 +321,26 @@ class DataRepository:
             },
         )
 
+    def rolling_rankings(
+        self, filters: Mapping[str, Any], entity: str, start_date, end_date
+    ) -> pd.DataFrame:
+        queries = {
+            "tracks": "filtered_rolling_track_rankings",
+            "artists": "filtered_rolling_artist_rankings",
+        }
+        # The animation's window replaces the global listening-date filter.
+        entity_filters = {key: value for key, value in filters.items() if key != "wrapped"}
+        return self._filtered_dataframe(
+            entity_filters,
+            queries[entity],
+            lambda params: {
+                "start_date": start_date,
+                "end_date": end_date,
+                "filter_artists": params["filter_artists"],
+                "artist_uris": params["artist_uris"],
+            },
+        )
+
     def artist_ranks_over_time(
         self, artist_uris: Iterable[str], from_date, to_date
     ) -> pd.DataFrame:

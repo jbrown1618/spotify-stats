@@ -1,6 +1,7 @@
 import { Tabs } from "@mantine/core";
 import { useEffect, useState } from "react";
 
+import { AnimatedRankings } from "../charts/AnimatedRankings";
 import { ArtistsBarChart } from "../charts/ArtistsBarChart";
 import { ArtistStreamsLineChart } from "../charts/ArtistsLineChart";
 import { ArtistsStreamingHistoryStack } from "../charts/ArtistsStreamingHistoryStack";
@@ -46,12 +47,6 @@ export function ArtistsSection() {
       <Tabs
         value={activeTab}
         onChange={setActiveTab}
-        style={{
-          display:
-            shouldRenderShare || shouldRenderMonths || shouldRenderStreams
-              ? undefined
-              : "none",
-        }}
       >
         <Tabs.List>
           <Tabs.Tab
@@ -75,6 +70,7 @@ export function ArtistsSection() {
           <Tabs.Tab value="count">
             Count
           </Tabs.Tab>
+          <Tabs.Tab value="rankings">Animated rankings</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel
           value="months"
@@ -103,6 +99,9 @@ export function ArtistsSection() {
 
         <Tabs.Panel value="count">
           <ArtistsBarChart />
+        </Tabs.Panel>
+        <Tabs.Panel value="rankings">
+          {activeTab === "rankings" && <AnimatedRankings entity="artists" />}
         </Tabs.Panel>
       </Tabs>
 

@@ -1,6 +1,7 @@
 import { Tabs } from "@mantine/core";
 import { ReactNode, useEffect, useState } from "react";
 
+import { AnimatedRankings } from "../charts/AnimatedRankings";
 import { TrackStreamsLineChart } from "../charts/TracksLineChart";
 import { TracksStreamingHistoryStack } from "../charts/TracksStreamingHistoryStack";
 import { DisplayGrid } from "../design/DisplayGrid";
@@ -47,10 +48,6 @@ export function TracksSection({ overview }: TracksSectionProps) {
       <Tabs
         value={activeTab}
         onChange={setActiveTab}
-        style={{
-          display:
-            shouldRenderMonths || shouldRenderStreams ? undefined : "none",
-        }}
       >
         <Tabs.List>
           <Tabs.Tab
@@ -65,6 +62,7 @@ export function TracksSection({ overview }: TracksSectionProps) {
           >
             Streams
           </Tabs.Tab>
+          <Tabs.Tab value="rankings">Animated rankings</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel
@@ -79,6 +77,9 @@ export function TracksSection({ overview }: TracksSectionProps) {
           style={{ display: shouldRenderMonths ? undefined : "none" }}
         >
           <TracksStreamingHistoryStack />
+        </Tabs.Panel>
+        <Tabs.Panel value="rankings">
+          {activeTab === "rankings" && <AnimatedRankings entity="tracks" />}
         </Tabs.Panel>
       </Tabs>
 
