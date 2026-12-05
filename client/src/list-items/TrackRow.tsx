@@ -13,15 +13,18 @@ import sharedStyles from "./ListItems.module.css";
 interface TrackRowProps {
   track: Track;
   kpis?: (track: Track) => (KPIProps | null)[];
+  compact?: boolean;
 }
 
-export function TrackRow({ track, kpis }: TrackRowProps) {
+export function TrackRow({ track, kpis, compact = false }: TrackRowProps) {
   const setFilters = useSetFilters();
   const isMobile = useIsMobile();
 
   const stats = kpis
     ? kpis(track)
-    : [
+    : compact
+      ? [{ label: "Streams", value: track.track_stream_count ?? 0 }]
+      : [
         { label: "Streams", value: track.track_stream_count ?? 0 },
         isMobile
           ? null
@@ -44,10 +47,11 @@ export function TrackRow({ track, kpis }: TrackRowProps) {
 
   return (
     <RowDesign
+      compact={compact}
       src={track.album_image_url}
       itemURI={track.album_uri}
       primaryText={isMobile ? track.track_short_name : track.track_name}
-      secondaryText={isMobile ? track.album_short_name : track.album_name}
+      secondaryText={compact ? undefined : isMobile ? track.album_short_name : track.album_name}
       onClick={() =>
         setFilters({
           tracks: [track.track_uri],

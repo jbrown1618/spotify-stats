@@ -4,7 +4,7 @@
 
 .list {
   position: relative;
-  height: 640px;
+  height: 520px;
   overflow: hidden;
   margin: 12px 0;
   padding: 0;
@@ -16,43 +16,24 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 60px;
+  height: 48px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  background: var(--mantine-color-body);
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
+  gap: 6px;
   transition: transform 600ms ease-in-out, opacity 600ms ease-in-out;
 }
 
 .rank {
-  width: 24px;
+  width: 18px;
   flex-shrink: 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--mantine-color-dimmed);
 }
 
-.artwork {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  object-fit: cover;
-  border-radius: 4px;
-  background: var(--mantine-color-default-hover);
-}
-
-.name {
+.item {
   flex: 1;
   min-width: 0;
-}
-
-.count {
-  flex-shrink: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

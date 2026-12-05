@@ -16,6 +16,7 @@ interface RowDesignProps {
   labels?: string[];
   stats?: (KPIProps | null)[];
   onClick?: () => void;
+  compact?: boolean;
 }
 
 export function RowDesign({
@@ -28,12 +29,13 @@ export function RowDesign({
   labels,
   stats,
   onClick,
+  compact = false,
 }: RowDesignProps) {
   const isMobile = useIsMobile();
   return (
     <Paper
       onClick={onClick}
-      className={clsx(styles.row, onClick && styles.rowClickable)}
+      className={clsx(styles.row, compact && styles.compact, onClick && styles.rowClickable)}
     >
       <div
         className={styles.rowBackground}
@@ -63,7 +65,7 @@ export function RowDesign({
 
       <div className={styles.rowStats}>
         {stats?.map((stat) =>
-          stat ? <KPI key={stat.label} {...stat} /> : null
+          stat ? <KPI key={stat.label} {...stat} compact={compact || stat.compact} /> : null
         )}
         {!isMobile && (
           <KPI
@@ -73,6 +75,7 @@ export function RowDesign({
               </div>
             }
             label="Open"
+            compact={compact}
           />
         )}
       </div>

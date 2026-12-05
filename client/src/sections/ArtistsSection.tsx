@@ -21,7 +21,7 @@ import { SectionHeading } from "./SectionHeading";
 const artistSortOptions = ["Most streams", "Least streams", "Alphabetical"];
 
 // Narrower mobile padding keeps every tab on one row.
-const tabPadding = { base: "xs", sm: "md" };
+const tabPadding = { base: 8, sm: "md" };
 
 export function ArtistsSection() {
   const { shouldRender: shouldRenderMonths } = useArtistsStreamsByMonth();

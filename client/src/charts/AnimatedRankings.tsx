@@ -1,8 +1,10 @@
-import { Alert, Button, Group, Loader, Stack, Text } from "@mantine/core";
+import { Alert, Button, Group, Loader, Slider, Stack, Text } from "@mantine/core";
 import { IconPlayerPause, IconPlayerPlay, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-react";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
-import { ActiveFilters, toFiltersQuery } from "../api";
+import { ActiveFilters, Artist, toFiltersQuery, Track } from "../api";
+import { ArtistRow } from "../list-items/ArtistRow";
+import { TrackRow } from "../list-items/TrackRow";
 import { useArtists, useTracks } from "../useApi";
 import { useFilters } from "../useFilters";
 import { minYear } from "../utils";
@@ -11,13 +13,9 @@ import { IntervalUnit, isCalendarDate, lastStepIndex, offsetDate } from "./rolli
 
 type RankingEntity = "tracks" | "artists";
 
-interface RankingItem {
+type RankingItem = {
   uri: string;
-  name: string;
-  image_url: string | null;
-  subtitle: string | null;
-  stream_count: number;
-}
+} & ({ track: Track; artist?: never } | { artist: Artist; track?: never });
 
 const EMPTY_ITEMS: RankingItem[] = [];
 const top10 = { sort: "Most streams", limit: 10 };
@@ -26,10 +24,7 @@ function useTrackRanking(filters: ActiveFilters) {
   const result = useTracks({ ...top10, filters });
   const items = useMemo(() => result.data?.pages[0]?.items.map((track): RankingItem => ({
     uri: track.track_uri,
-    name: track.track_name,
-    image_url: track.album_image_url,
-    subtitle: track.artist_names?.join(", ") || null,
-    stream_count: track.track_stream_count,
+    track,
   })), [result.data]);
   return { ...result, items };
 }
@@ -38,10 +33,7 @@ function useArtistRanking(filters: ActiveFilters) {
   const result = useArtists({ ...top10, filters });
   const items = useMemo(() => result.data?.pages[0]?.items.map((artist): RankingItem => ({
     uri: artist.artist_uri,
-    name: artist.artist_name,
-    image_url: artist.artist_image_url,
-    subtitle: null,
-    stream_count: artist.artist_stream_count,
+    artist,
   })), [result.data]);
   return { ...result, items };
 }
@@ -97,22 +89,16 @@ function RankedList({ items }: { items: RankingItem[] }) {
           aria-posinset={position + 1}
           aria-setsize={items.length}
           style={{
-            transform: `translateY(${(entering || leaving ? 10 : position) * 64}px)`,
+            transform: `translateY(${(entering || leaving ? 10 : position) * 52}px)`,
             opacity: entering || leaving ? 0 : 1,
             zIndex: leaving ? 0 : 1,
           }}
         >
           <span className={styles.rank}>{position + 1}</span>
-          {item.image_url ? (
-            <img className={styles.artwork} src={item.image_url} alt="" />
-          ) : <span className={styles.artwork} />}
-          <div className={styles.name}>
-            <Text size="sm" fw={600} truncate title={item.name}>{item.name}</Text>
-            {item.subtitle && <Text size="xs" c="dimmed" truncate>{item.subtitle}</Text>}
-          </div>
-          <div className={styles.count}>
-            <Text size="sm" fw={600}>{item.stream_count.toLocaleString()}</Text>
-            <Text size="xs" c="dimmed">{item.stream_count === 1 ? "stream" : "streams"}</Text>
+          <div className={styles.item}>
+            {item.track
+              ? <TrackRow track={item.track} compact />
+              : <ArtistRow artist={item.artist} compact />}
           </div>
         </li>
       ))}
@@ -155,7 +141,7 @@ function RankingPlayback({
       setIndex((previous) => previous === maxIndex ? 0 : previous + 1);
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [playing, isFetching, isError, data, maxIndex]);
+  }, [playing, isFetching, isError, data, maxIndex, index]);
 
   useEffect(() => {
     if (isError) setPlaying(false);
@@ -174,27 +160,37 @@ function RankingPlayback({
   const busy = isFetching || !data;
   return (
     <Stack gap="sm">
-      <Group justify="space-between" gap="xs">
-        <Group gap="xs">
-          <Button
-            variant="default" size="compact-sm" aria-label="Step back"
-            disabled={playing || busy || index === 0}
-            onClick={() => setIndex((previous) => previous - 1)}
-          ><IconPlayerSkipBack size={18} /></Button>
-          <Button
-            size="compact-sm"
-            leftSection={playing ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
-            disabled={!playing && (busy || isError || maxIndex === 0)}
-            onClick={() => setPlaying((previous) => !previous)}
-          >{playing ? "Pause" : "Play"}</Button>
-          <Button
-            variant="default" size="compact-sm" aria-label="Step forward"
-            disabled={playing || busy || index === maxIndex}
-            onClick={() => setIndex((previous) => previous + 1)}
-          ><IconPlayerSkipForward size={18} /></Button>
-        </Group>
-        <Text size="xs" c="dimmed">Window {index + 1} of {maxIndex + 1}</Text>
+      <Group justify="center" gap="xs">
+        <Button
+          variant="default" size="compact-sm" aria-label="Step back"
+          disabled={playing || busy || index === 0}
+          onClick={() => setIndex((previous) => previous - 1)}
+        ><IconPlayerSkipBack size={18} /></Button>
+        <Button
+          size="compact-sm"
+          leftSection={playing ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
+          disabled={!playing && (busy || isError || maxIndex === 0)}
+          onClick={() => setPlaying((previous) => !previous)}
+        >{playing ? "Pause" : "Play"}</Button>
+        <Button
+          variant="default" size="compact-sm" aria-label="Step forward"
+          disabled={playing || busy || index === maxIndex}
+          onClick={() => setIndex((previous) => previous + 1)}
+        ><IconPlayerSkipForward size={18} /></Button>
       </Group>
+      <Slider
+        thumbLabel="Ranking playback progress"
+        min={0}
+        max={Math.max(1, maxIndex)}
+        step={1}
+        value={index}
+        disabled={maxIndex === 0}
+        label={(value) => offsetDate(minDate, value * step, stepUnit)}
+        onChange={(value) => {
+          setPlaying(false);
+          setIndex(value);
+        }}
+      />
       <Group gap="xs" aria-live="polite">
         <Text size="sm" fw={600}>{visible?.startDate ?? startDate} to {visible?.endDate ?? endDate}</Text>
         {isFetching && <Loader size="xs" aria-label="Loading rankings" />}
