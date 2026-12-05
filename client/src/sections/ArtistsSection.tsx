@@ -1,6 +1,7 @@
 import { Tabs } from "@mantine/core";
 import { useEffect, useState } from "react";
 
+import { AnimatedRankings } from "../charts/AnimatedRankings";
 import { ArtistsBarChart } from "../charts/ArtistsBarChart";
 import { ArtistStreamsLineChart } from "../charts/ArtistsLineChart";
 import { ArtistsStreamingHistoryStack } from "../charts/ArtistsStreamingHistoryStack";
@@ -18,6 +19,9 @@ import {
 import { SectionHeading } from "./SectionHeading";
 
 const artistSortOptions = ["Most streams", "Least streams", "Alphabetical"];
+
+// Narrower mobile padding keeps every tab on one row.
+const tabPadding = { base: "xs", sm: "md" };
 
 export function ArtistsSection() {
   const { shouldRender: shouldRenderMonths } = useArtistsStreamsByMonth();
@@ -46,35 +50,33 @@ export function ArtistsSection() {
       <Tabs
         value={activeTab}
         onChange={setActiveTab}
-        style={{
-          display:
-            shouldRenderShare || shouldRenderMonths || shouldRenderStreams
-              ? undefined
-              : "none",
-        }}
       >
         <Tabs.List>
           <Tabs.Tab
+            px={tabPadding}
             value="months"
             style={{ display: shouldRenderMonths ? undefined : "none" }}
           >
             Months
           </Tabs.Tab>
           <Tabs.Tab
+            px={tabPadding}
             value="share"
             style={{ display: shouldRenderShare ? undefined : "none" }}
           >
             Share
           </Tabs.Tab>
           <Tabs.Tab
+            px={tabPadding}
             value="streams"
             style={{ display: shouldRenderStreams ? undefined : "none" }}
           >
             Streams
           </Tabs.Tab>
-          <Tabs.Tab value="count">
+          <Tabs.Tab value="count" px={tabPadding}>
             Count
           </Tabs.Tab>
+          <Tabs.Tab value="rankings" px={tabPadding}>Animated</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel
           value="months"
@@ -103,6 +105,9 @@ export function ArtistsSection() {
 
         <Tabs.Panel value="count">
           <ArtistsBarChart />
+        </Tabs.Panel>
+        <Tabs.Panel value="rankings">
+          {activeTab === "rankings" && <AnimatedRankings entity="artists" />}
         </Tabs.Panel>
       </Tabs>
 
