@@ -4,7 +4,7 @@ import { useAlbums } from "../useApi";
 import { useSetFilters } from "../useFilters";
 import { useIsMobile } from "../useIsMobile";
 
-export function ArtistRow({ artist }: { artist: Artist }) {
+export function ArtistRow({ artist, compact = false }: { artist: Artist; compact?: boolean }) {
   const isMobile = useIsMobile();
   const setFilters = useSetFilters();
   const { items: artistAlbums } = useAlbums({ filters: { artists: [artist.artist_uri] } });
@@ -22,6 +22,7 @@ export function ArtistRow({ artist }: { artist: Artist }) {
 
   return (
     <RowDesign
+      compact={compact}
       onClick={onClick}
       primaryText={artist.artist_name}
       itemURI={artist.artist_uri}
@@ -29,10 +30,10 @@ export function ArtistRow({ artist }: { artist: Artist }) {
       secondarySrc={highestRankedAlbum?.album_image_url}
       stats={[
         { label: "Streams", value: artist.artist_stream_count ?? 0 },
-        isMobile
+        isMobile || compact
           ? null
           : { label: "Popularity", value: artist.artist_popularity },
-        isMobile
+        isMobile || compact
           ? null
           : {
               label: "Liked Tracks",

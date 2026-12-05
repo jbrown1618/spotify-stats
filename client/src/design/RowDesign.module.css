@@ -71,6 +71,50 @@
   bottom: 3px;
 }
 
+.compact {
+  height: 48px;
+  gap: 6px;
+}
+
+.compact .rowContent {
+  gap: 6px;
+  min-width: 0;
+}
+
+.compact .rowImage {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.compact .rowText {
+  min-width: 0;
+}
+
+.compact .rowText :global(.mantine-Text-root) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.compact .rowTextPrimary :global(.mantine-Text-root) {
+  font-size: var(--mantine-font-size-xs);
+}
+
+.compact .rowStats {
+  gap: 6px;
+}
+
+.compact .rowStats :global(.mantine-Text-root) {
+  font-size: var(--mantine-font-size-xs);
+}
+
+.compact .rowStats :global(.mantine-Text-root:first-child) {
+  font-size: 10px;
+}
+
 @media (max-width: 48em) {
   .row {
     gap: 4px;
