@@ -1,24 +1,59 @@
 import { Alert, Button, Group, Loader, Stack, Text } from "@mantine/core";
 import { IconPlayerPause, IconPlayerPlay, IconPlayerSkipBack, IconPlayerSkipForward } from "@tabler/icons-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
-import { RollingRankingEntity, RollingRankingItem, toFiltersQuery } from "../api";
-import { useRollingRankings } from "../useApi";
+import { ActiveFilters, toFiltersQuery } from "../api";
+import { useArtists, useTracks } from "../useApi";
 import { useFilters } from "../useFilters";
 import { minYear } from "../utils";
 import styles from "./AnimatedRankings.module.css";
 import { IntervalUnit, isCalendarDate, lastStepIndex, offsetDate } from "./rollingRankingDates";
 
-const EMPTY_ITEMS: RollingRankingItem[] = [];
+type RankingEntity = "tracks" | "artists";
+
+interface RankingItem {
+  uri: string;
+  name: string;
+  image_url: string | null;
+  subtitle: string | null;
+  stream_count: number;
+}
+
+const EMPTY_ITEMS: RankingItem[] = [];
+const top10 = { sort: "Most streams", limit: 10 };
+
+function useTrackRanking(filters: ActiveFilters) {
+  const result = useTracks({ ...top10, filters });
+  const items = useMemo(() => result.data?.pages[0]?.items.map((track): RankingItem => ({
+    uri: track.track_uri,
+    name: track.track_name,
+    image_url: track.album_image_url,
+    subtitle: track.artist_names?.join(", ") || null,
+    stream_count: track.track_stream_count,
+  })), [result.data]);
+  return { ...result, items };
+}
+
+function useArtistRanking(filters: ActiveFilters) {
+  const result = useArtists({ ...top10, filters });
+  const items = useMemo(() => result.data?.pages[0]?.items.map((artist): RankingItem => ({
+    uri: artist.artist_uri,
+    name: artist.artist_name,
+    image_url: artist.artist_image_url,
+    subtitle: null,
+    stream_count: artist.artist_stream_count,
+  })), [result.data]);
+  return { ...result, items };
+}
 
 interface AnimatedRow {
-  item: RollingRankingItem;
+  item: RankingItem;
   position: number;
   entering: boolean;
   leaving: boolean;
 }
 
-function RankedList({ items }: { items: RollingRankingItem[] }) {
+function RankedList({ items }: { items: RankingItem[] }) {
   const [rows, setRows] = useState<AnimatedRow[]>([]);
 
   useLayoutEffect(() => {
@@ -86,7 +121,7 @@ function RankedList({ items }: { items: RollingRankingItem[] }) {
 }
 
 interface PlaybackProps {
-  entity: RollingRankingEntity;
+  entity: RankingEntity;
   minDate: string;
   maxIndex: number;
   windowSize: number;
@@ -102,14 +137,17 @@ function RankingPlayback({
   const [playing, setPlaying] = useState(false);
   const endDate = offsetDate(minDate, index * step, stepUnit);
   const startDate = offsetDate(endDate, -windowSize, windowUnit);
-  const { data, isFetching, isError, error, refetch } = useRollingRankings(
-    entity, startDate, endDate,
-  );
+  const filters = useFilters();
+  // Entity is fixed for this component's lifetime (it is part of the key).
+  const useRanking = entity === "tracks" ? useTrackRanking : useArtistRanking;
+  const { items: data, isFetching, isError, error, refetch } = useRanking({
+    ...filters, wrapped: `${startDate}..${endDate}`,
+  });
   // Keep the last frame visible until the next window is ready.
-  const [displayed, setDisplayed] = useState(data);
+  const [displayed, setDisplayed] = useState<{ startDate: string; endDate: string; items: RankingItem[] }>();
   useEffect(() => {
-    if (data) setDisplayed(data);
-  }, [data]);
+    if (data) setDisplayed({ startDate, endDate, items: data });
+  }, [data, startDate, endDate]);
 
   useEffect(() => {
     if (!playing || isFetching || isError || !data) return;
@@ -132,7 +170,7 @@ function RankingPlayback({
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  const visible = data ?? displayed;
+  const visible = data ? { startDate, endDate, items: data } : displayed;
   const busy = isFetching || !data;
   return (
     <Stack gap="sm">
@@ -158,12 +196,12 @@ function RankingPlayback({
         <Text size="xs" c="dimmed">Window {index + 1} of {maxIndex + 1}</Text>
       </Group>
       <Group gap="xs" aria-live="polite">
-        <Text size="sm" fw={600}>{visible?.start_date ?? startDate} to {visible?.end_date ?? endDate}</Text>
+        <Text size="sm" fw={600}>{visible?.startDate ?? startDate} to {visible?.endDate ?? endDate}</Text>
         {isFetching && <Loader size="xs" aria-label="Loading rankings" />}
       </Group>
       {isError && (
         <Alert color="red" title="Unable to load rankings">
-          {error.message}
+          {error?.message}
           <Button size="compact-xs" variant="subtle" onClick={() => refetch()}>Retry</Button>
         </Alert>
       )}
@@ -221,7 +259,7 @@ function defaultSchedule(wrapped: string | undefined): RankingSchedule {
   return schedule(1, "years", 1, "months", `${minYear}-01-01`, tomorrow);
 }
 
-export function AnimatedRankings({ entity }: { entity: RollingRankingEntity }) {
+export function AnimatedRankings({ entity }: { entity: RankingEntity }) {
   const filters = useFilters();
   const plan = defaultSchedule(filters.wrapped);
   const playbackKey = JSON.stringify([entity, plan, toFiltersQuery(filters)]);

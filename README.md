@@ -39,28 +39,6 @@ For populated UI screenshots without Spotify credentials or production data, use
 the disposable mock database setup and before/after PR workflow in
 [`AGENTS.md`](AGENTS.md).
 
-## Animated rankings
-
-The Tracks and Artists sections each have an **Animated** tab showing the top 10
-by streams within a moving lookback window. The schedule is chosen from the
-Wrapped filter, with windows kept inside its range:
-
-| Wrapped range | Lookback | Step |
-|---|---|---|
-| None (all time, from 2020) | 1 year | 1 month |
-| 1 year or longer | 3 months | 2 weeks |
-| 2 months or longer | 1 month | 1 week |
-| Shorter | 1 week | 1 day |
-
-Each window includes its start date and excludes its end date; windows never end
-after today. Months and years use calendar arithmetic without drifting. Ties are
-ordered by Spotify URI for stable placement.
-
-Step buttons move in either direction when paused. Play disables stepping,
-advances every two seconds after the current window has loaded, and loops.
-Switching tabs, changing filters, or backgrounding the browser stops playback.
-Other entity filters still apply. Windows load on demand and are cached.
-
 ## Jobs
 
 Run the database-backed worker in one shell:

@@ -27,7 +27,6 @@ import {
   getProducers,
   getRecommendationsInRange,
   getReleaseYears,
-  getRollingRankings,
   getSpotifyAuthStatus,
   getTopRankings,
   getTrackCredits,
@@ -40,7 +39,6 @@ import {
   PaginationParams,
   ProducerProfile,
   RankingEntityType,
-  RollingRankingEntity,
   SpotifyAuthStatus,
   StreamsByMonthResponse,
   StreamShareMonth,
@@ -194,22 +192,6 @@ export function useTopRankings(entityType: RankingEntityType, uri: string) {
     ...defaultQueryOptions,
     queryKey: ["top-rankings", entityType, uri],
     queryFn: async () => getTopRankings(entityType, uri),
-  });
-}
-
-export function useRollingRankings(
-  entity: RollingRankingEntity,
-  startDate: string,
-  endDate: string,
-) {
-  const globalFilters = useFilters();
-  const filters = { ...globalFilters };
-  delete filters.wrapped;
-  const query = toFiltersQuery(filters) || DEFAULT_QUERY_KEY;
-  return useQuery({
-    ...defaultQueryOptions,
-    queryKey: ["rolling-rankings", entity, query, startDate, endDate],
-    queryFn: () => getRollingRankings(entity, filters, startDate, endDate),
   });
 }
 

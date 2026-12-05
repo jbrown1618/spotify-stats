@@ -226,22 +226,6 @@ export interface TopRanking {
 
 export type RankingEntityType = "track" | "artist" | "album";
 
-export type RollingRankingEntity = "tracks" | "artists";
-
-export interface RollingRankingItem {
-  uri: string;
-  name: string;
-  image_url: string | null;
-  subtitle: string | null;
-  stream_count: number;
-}
-
-export interface RollingRankings {
-  start_date: string;
-  end_date: string;
-  items: RollingRankingItem[];
-}
-
 export interface ActiveFilters {
   liked?: boolean;
   tracks?: string[];
@@ -406,19 +390,6 @@ export async function getTopRankings(
 
 export async function getTrackVideos(uri: string): Promise<TrackVideo[]> {
   return sendRequest(`/api/tracks/${uri}/videos`, `track videos for ${uri}`);
-}
-
-export async function getRollingRankings(
-  entity: RollingRankingEntity,
-  filters: ActiveFilters,
-  startDate: string,
-  endDate: string,
-): Promise<RollingRankings> {
-  return sendRequest(
-    `/api/streams/${entity}/rolling-rankings`,
-    `${entity} rolling rankings`,
-    { ...filters, start_date: startDate, end_date: endDate },
-  );
 }
 
 export async function getPlaylists(

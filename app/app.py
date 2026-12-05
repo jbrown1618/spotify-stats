@@ -14,7 +14,6 @@ from routes.playlists import playlists_payload
 from routes.producers import producer_profile_payload, producers_payload
 from routes.recommendations import percentile_range_recommendations_payload
 from routes.release_years import release_years_payload
-from routes.rolling_rankings import rolling_rankings_payload
 from routes.stream_shares import artist_stream_share_by_month_payload, genre_stream_share_by_month_payload
 from routes.tracks import (
     track_credits_payload,
@@ -145,13 +144,6 @@ def list_track_stream_history():
             repository.track_ranks_over_time(track_uris, min_date, max_date)
         )
     return to_json(repository.filtered_track_ranks_over_time(params, n))
-
-
-@app.route("/api/streams/<entity>/rolling-rankings")
-def get_rolling_rankings(entity):
-    return rolling_rankings_payload(
-        entity, request.args, parse_request_args(request.args)
-    )
 
 
 @app.route("/api/streams/tracks/months")
