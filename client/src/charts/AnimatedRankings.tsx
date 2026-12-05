@@ -160,26 +160,23 @@ function RankingPlayback({
   const busy = isFetching || !data;
   return (
     <Stack gap="sm">
-      <Group justify="space-between" gap="xs">
-        <Group gap="xs">
-          <Button
-            variant="default" size="compact-sm" aria-label="Step back"
-            disabled={playing || busy || index === 0}
-            onClick={() => setIndex((previous) => previous - 1)}
-          ><IconPlayerSkipBack size={18} /></Button>
-          <Button
-            size="compact-sm"
-            leftSection={playing ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
-            disabled={!playing && (busy || isError || maxIndex === 0)}
-            onClick={() => setPlaying((previous) => !previous)}
-          >{playing ? "Pause" : "Play"}</Button>
-          <Button
-            variant="default" size="compact-sm" aria-label="Step forward"
-            disabled={playing || busy || index === maxIndex}
-            onClick={() => setIndex((previous) => previous + 1)}
-          ><IconPlayerSkipForward size={18} /></Button>
-        </Group>
-        <Text size="xs" c="dimmed">Window {index + 1} of {maxIndex + 1}</Text>
+      <Group justify="center" gap="xs">
+        <Button
+          variant="default" size="compact-sm" aria-label="Step back"
+          disabled={playing || busy || index === 0}
+          onClick={() => setIndex((previous) => previous - 1)}
+        ><IconPlayerSkipBack size={18} /></Button>
+        <Button
+          size="compact-sm"
+          leftSection={playing ? <IconPlayerPause size={16} /> : <IconPlayerPlay size={16} />}
+          disabled={!playing && (busy || isError || maxIndex === 0)}
+          onClick={() => setPlaying((previous) => !previous)}
+        >{playing ? "Pause" : "Play"}</Button>
+        <Button
+          variant="default" size="compact-sm" aria-label="Step forward"
+          disabled={playing || busy || index === maxIndex}
+          onClick={() => setIndex((previous) => previous + 1)}
+        ><IconPlayerSkipForward size={18} /></Button>
       </Group>
       <Slider
         thumbLabel="Ranking playback progress"
