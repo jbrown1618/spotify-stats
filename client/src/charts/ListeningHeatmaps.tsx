@@ -41,6 +41,7 @@ interface HeatmapRow {
 interface HeatmapColumn {
   key: string;
   label: string;
+  accessibleLabel?: string;
 }
 
 interface HeatmapProps {
@@ -111,13 +112,13 @@ function Heatmap({
                 return (
                   <div
                     key={cellKey(row.key, column.key)}
-                    aria-label={`${row.label}, ${column.label || column.key}: ${value} streams`}
+                    aria-label={`${row.label}, ${column.accessibleLabel || column.label || column.key}: ${value} streams`}
                     className={styles.cell}
                     style={{
                       backgroundColor: heatColor(value, maxValue),
                       height: cellHeight,
                     }}
-                    title={`${row.label}, ${column.label || column.key}: ${value} streams`}
+                    title={`${row.label}, ${column.accessibleLabel || column.label || column.key}: ${value} streams`}
                   />
                 );
               })}
@@ -212,10 +213,14 @@ export function HourByWeekdayHeatmap({
 }) {
   if (values.length === 0) return null;
 
-  const columns = Array.from({ length: 24 }, (_, hour) => ({
-    key: `${hour}`,
-    label: hour % 3 === 0 ? `${hour}:00` : "",
-  }));
+  const columns = Array.from({ length: 24 }, (_, hour) => {
+    const formattedHour = `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+    return {
+      key: `${hour}`,
+      label: hour % 3 === 0 ? formattedHour : "",
+      accessibleLabel: formattedHour,
+    };
+  });
   const heatmapValues = new Map(
     values.map((value) => [
       cellKey(`${value.day_of_week}`, `${value.hour}`),
@@ -226,7 +231,7 @@ export function HourByWeekdayHeatmap({
   return (
     <Heatmap
       title="Streams by weekday and hour"
-      description="See when in the week you tend to listen most."
+      description="See when in the week you tend to listen most, shown in Eastern Time."
       rows={weekdays.map((day) => ({ key: `${day.value}`, label: day.label }))}
       columns={columns}
       values={heatmapValues}
